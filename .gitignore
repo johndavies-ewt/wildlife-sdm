@@ -1,0 +1,7 @@
+_targets/
+outputs/
+.Rproj.user/
+.Rhistory
+renv/library/
+renv/staging/
+*.tif

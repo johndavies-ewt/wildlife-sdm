@@ -1,0 +1,25 @@
+Package: wildlifesdm
+Title: Species Distribution Models on H3 Tiles for Wildlife Travel
+Version: 0.1.0
+Description: A targets pipeline that downloads African Bird Atlas Project
+    cards, builds climate, terrain and land-cover covariates, fits one
+    gradient-boosted model per species and predicts monthly probability of
+    occurrence on H3 cells.
+License: Proprietary
+Encoding: UTF-8
+Depends: R (>= 4.3)
+Imports:
+    arrow,
+    data.table,
+    ggplot2,
+    h3jsr,
+    httr2,
+    lightgbm,
+    pROC,
+    sf,
+    targets,
+    terra,
+    yaml
+Suggests:
+    testthat,
+    visNetwork

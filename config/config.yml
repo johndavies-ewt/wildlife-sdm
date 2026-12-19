@@ -1,0 +1,50 @@
+default:
+  # --- study region -------------------------------------------------------
+  # ABAP region queries. The pilot uses two provinces; the full run lists
+  # every province of South Africa plus Lesotho and eSwatini.
+  region:
+    type: province
+    names: [Limpopo, Mpumalanga]
+
+  # --- atlas data -----------------------------------------------------------
+  species_file: config/species_pilot.csv
+  years: [2008, 2025]          # inclusive; SABAP2 starts mid-2007
+  full_protocol_only: true     # drop ad hoc lists (no effort information)
+  min_hours: 2                 # SABAP2 full protocol minimum
+
+  # --- grid -----------------------------------------------------------------
+  h3_res: 6                    # modelling/prediction resolution (~36 km2)
+
+  # --- covariates -----------------------------------------------------------
+  covariate_res_deg: 0.0083333 # ~1 km working raster
+  chelsa:
+    base_url: https://os.zhdk.cloud.switch.ch/chelsav2/GLOBAL/climatologies/1981-2010
+    monthly_vars: [tas, pr]    # monthly mean temperature, precipitation
+    annual_vars: [bio1, bio4, bio12, bio15]  # annual mean T, T seasonality, annual P, P seasonality
+  dem:
+    base_url: https://copernicus-dem-90m.s3.amazonaws.com
+  worldcover:
+    base_url: https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map
+    read_res_deg: 0.0025       # read COG overviews at ~250 m, then summarise to 1 km
+
+  # --- model ----------------------------------------------------------------
+  standard_effort_hours: 2     # predictions are for a 2-hour full-protocol visit
+  cv_folds: 5
+  cv_block_deg: 1              # spatial blocks for cross-validation
+  lgb_params:
+    objective: binary
+    learning_rate: 0.05
+    num_leaves: 31
+    min_data_in_leaf: 50
+    feature_fraction: 0.8
+    bagging_fraction: 0.8
+    bagging_freq: 1
+    verbose: -1
+  lgb_rounds: 600
+  min_detections: 30           # species with fewer detections are not modelled
+
+  # --- outputs --------------------------------------------------------------
+  min_p_store: 0.01            # rows below this are dropped from the output table
+  tier_auc: 0.8                # model skill needed for tier 1
+  tier_min_cards: 10           # cards in the pentad under a cell for tier 1
+  out_dir: outputs
