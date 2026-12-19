@@ -2,7 +2,7 @@
 
 Species distribution models on H3 tiles for wildlife travel planning in southern Africa.
 
-For each species, H3 cell (resolution 6, about 36 km²) and month, the pipeline estimates the **probability, from 0 to 1, that a birder records the species in a standard 2-hour visit**. That is a calibrated likelihood of occurrence as a traveller experiences it, and it is the number the itinerary planner and the companion app query.
+For each species, 1 km pixel and month, the pipeline estimates the **probability, from 0 to 1, that a birder records the species in a standard 2-hour visit**. That is a calibrated likelihood of occurrence as a traveller experiences it. The 1 km maps are then summarised to H3 resolutions 8, 7, 6 and 5, which is what the itinerary planner and the companion app query.
 
 The first taxon group is birds, using the African Bird Atlas Project (SABAP2). Other groups will reuse the same grid, covariates and output tables.
 
@@ -16,23 +16,23 @@ targets::tar_make()      # runs only the steps whose code, config or inputs chan
 targets::tar_visnetwork()  # shows the pipeline graph
 ```
 
-The pilot (25 species, Limpopo and Mpumalanga) runs in about 15 minutes on a small machine. Outputs land in `outputs/`; results of the first run are in [`docs/pilot/`](docs/pilot/README.md).
+The pilot (25 species, Limpopo and Mpumalanga, 261,700 pixels) runs in about 45 minutes from scratch on a small machine, most of it downloading atlas cards (14 min) and predicting the 1 km rasters (11 min). Outputs land in `outputs/`; results of the first run are in [`docs/pilot/`](docs/pilot/README.md).
 
 ## What the pipeline does
 
 1. **Atlas cards** (`R/abap.R`). For each species it downloads every SABAP2 card in the region from the African Bird Atlas API. Each card has effort (hours) and says whether the species was recorded. Only full-protocol cards (2 hours or more) are kept.
-2. **Grids** (`R/grid.R`). It builds pentad polygons (5′ × 5′, the unit a card covers) and the H3 cells whose centres fall inside the surveyed pentads.
-3. **Covariates** (`R/covariates.R`). It reads each layer onto a ~1 km template, then averages it over each pentad and each H3 cell.
+2. **Grids** (`R/grid.R`, `R/raster_outputs.R`). It builds pentad polygons (5′ × 5′, the unit a card covers), a 1 km (30″) prediction grid over the surveyed pentads, and the H3 resolution-8 cells inside them with their parents at resolutions 7, 6 and 5.
+3. **Covariates** (`R/covariates.R`). It reads each layer onto a ~1 km template, then averages it over each pentad for model fitting.
    - Climate: CHELSA V2.1 1981–2010, with monthly mean temperature and precipitation plus bio1, bio4, bio12 and bio15.
    - Terrain: Copernicus GLO-90 elevation and terrain ruggedness.
    - Vegetation and land cover: ESA WorldCover 2021 fractions of tree, shrub, grass, cropland, built-up, bare, water, wetland and mangrove.
    - Water: distance to open water or wetland.
-4. **Models** (`R/model.R`). One LightGBM model per species. The response is detected (1/0) per card. Predictors are the covariates, month (as sine and cosine), log effort hours, and latitude and longitude. Skill is measured by 5-fold cross-validation with 1° spatial blocks, reporting AUC, Brier score and calibration slope. The model is fitted on pentads and predicted on H3 cells at 2 hours' effort. Each species' predictions are recalibrated with a logistic fit on its out-of-fold predictions, so the 0–1 values are calibrated.
-5. **Outputs** (`R/outputs.R`):
-   - `occurrence_month.parquet`: `spp, h3, month, p_detect, tier`. Rows with `p_detect` below 0.01 are dropped. Tier 1 is expected, 2 is possible and 3 is low data.
-   - `occurrence_status.parquet`: `spp, h3, status, best_months, peak_p`. Status is one of resident, summer visitor, winter visitor or seasonal.
+4. **Models** (`R/model.R`). One LightGBM model per species. The response is detected (1/0) per card. Predictors are the covariates, month (as sine and cosine), log effort hours, and latitude and longitude. Skill is measured by 5-fold cross-validation with 1° spatial blocks, reporting AUC, Brier score and calibration slope. The model is fitted on pentads and predicted on every 1 km pixel at 2 hours' effort. Each species' predictions are recalibrated with a logistic fit on its out-of-fold predictions, so the 0–1 values are calibrated.
+5. **Outputs** (`R/raster_outputs.R`):
+   - `rasters/spp_<code>_1km.tif`: one Cloud-Optimised GeoTIFF per species, 12 bands (Jan–Dec), integer 0–100 (percent), 255 = no data, ZSTD compression, EPSG:4326 at 30″. About 1.4 MB per species. Read in R with `terra::rast()`; divide by 100 for 0–1.
+   - `occurrence_h3_r{8,7,6,5}.parquet`: `spp, h3, month, p_mean, p_max, tier`, summarised from the 1 km rasters at each H3 resolution's res-8 cell centres. `p_mean` is the average over the cell, `p_max` the best pixel in it ("somewhere in this cell"). Rows with `p_max` below 0.01 are dropped. Tier 1 is expected (good model and at least 10 atlas cards behind the cell), 2 is possible, 3 is low data.
    - `sdm_metrics.csv`: model skill per species.
-   - `maps/spp_<code>.png`: 12-month maps.
+   - `maps/spp_<code>_1km.png`: 12-month maps.
 
 These match the `dist` schema of the shared data architecture (Supabase + PostGIS). H3 indexes are written as hex strings; convert them on load with `h3_string_to_index()` (h3-pg) or `('x' || lpad(h3, 16, '0'))::bit(64)::bigint`.
 
@@ -63,6 +63,9 @@ Everything that changes between runs lives in `config/config.yml` (region, years
 - ESA WorldCover 2021: CC-BY 4.0, Zanaga et al. (2022).
 
 ## Known limits of the pilot
+
+- Predictions cover only pixels inside surveyed pentads, so unsurveyed pentads show as small holes. Extending to every pixel in the region is a config change once expert masks are in place.
+- Resolution-8 tables are large (47 million rows and 122 MB for 25 species), so the app should query resolutions 5–7 by default and fetch res 8 on demand, or read the COGs directly.
 
 - No NDVI layer yet. MODIS monthly NDVI needs a NASA Earthdata login, so vegetation currently comes from WorldCover fractions only.
 - There is no expert-range clipping yet; BirdLife range maps need a data request.

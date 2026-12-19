@@ -32,7 +32,6 @@ list(
 
   # grids
   tar_target(pentad_polys, pentad_polygons(pentads)),
-  tar_target(grid, h3_grid(pentads, cfg$h3_res)),
 
   # covariates on a ~1 km template, then per pentad and per H3 cell
   tar_target(template, terra::wrap(make_template(pentads, cfg_cov$covariate_res_deg))),
@@ -41,19 +40,9 @@ list(
   tar_target(pentad_static, summarise_polygons(static_stack, pentad_polys, "Pentad")),
   tar_target(pentad_monthly, monthly_long(summarise_polygons(monthly_stack, pentad_polys, "Pentad"),
                                           "Pentad", cfg_cov$chelsa$monthly_vars)),
-  tar_target(h3_static, merge(summarise_polygons(static_stack, grid, "h3"),
-    data.table::as.data.table(sf::st_drop_geometry(grid))[, .(h3, lat, lon)], by = "h3")),
-  tar_target(h3_monthly, monthly_long(summarise_polygons(monthly_stack, grid, "h3"),
-                                      "h3", cfg_cov$chelsa$monthly_vars)),
-
-  # models, one per species
   tar_target(fits, fit_species(cards, pentad_static, pentad_monthly, cfg),
              pattern = map(cards), iteration = "list"),
   tar_target(metrics, data.table::rbindlist(lapply(fits, `[[`, "metrics"))),
-  tar_target(preds, predict_species(fits, h3_static, h3_monthly, cfg),
-             pattern = map(fits), iteration = "list"),
-  tar_target(pred_all, data.table::rbindlist(preds)),
-
   # expert rules from the species knowledge base (committed sheet snapshot)
   tar_target(traits_file, cfg$knowledge$traits_file, format = "file"),
   tar_target(traits, read_traits(traits_file)),
@@ -63,15 +52,26 @@ list(
     if (!file.exists(f)) utils::download.file(cfg$admin0_url, f, mode = "wb", quiet = TRUE)
     f
   }, format = "file"),
-  tar_target(cells, merge(h3_static[, .(h3, elev)], h3_countries(grid, admin0_file), by = "h3")),
-  tar_target(pred_masked, apply_masks(pred_all, traits, cells, cfg)),
 
-  # outputs
-  tar_target(pred_tiered, add_tiers(pred_masked, metrics, grid, cards_per_pentad, cfg)),
-  tar_target(status, occurrence_status(pred_masked)),
-  tar_target(output_files, write_outputs(pred_tiered, status, metrics, species, cfg),
-             format = "file"),
-  tar_target(modelled, species[spp %in% unique(pred_masked$spp)]),
-  tar_target(map_files, vapply(seq_len(nrow(modelled)), function(i)
-    plot_species_months(pred_masked, grid, modelled[i], cfg), ""), format = "file")
+  # 1 km rasters: one 12-band COG per species
+  tar_target(pixels, pixel_info(template, static_stack, pentad_polys, admin0_file)),
+  tar_target(raster_files, predict_raster(fits, static_stack, monthly_stack, pixels, template, traits, cfg),
+             pattern = map(fits), format = "file", iteration = "vector"),
+
+  # H3 summaries at resolutions 8, 7, 6, 5 (mean and max per month)
+  tar_target(h3_cells, h3_cells_r8(pentad_polys)),
+  tar_target(h3_tables, h3_summaries(raster_files, fits$spp, h3_cells,
+                                     metrics[spp == fits$spp, auc], cards_per_pentad, cfg),
+             pattern = map(raster_files, fits), iteration = "list"),
+  tar_target(h3_all, data.table::rbindlist(h3_tables)),
+  tar_target(h3_files, write_h3_tables(h3_all, cfg), format = "file"),
+  tar_target(metrics_file, {
+    f <- file.path(cfg$out_dir, "sdm_metrics.csv")
+    dir.create(cfg$out_dir, showWarnings = FALSE, recursive = TRUE)
+    data.table::fwrite(merge(species, metrics, by = "spp"), f); f
+  }, format = "file"),
+  tar_target(map_files, {
+    sp <- species[match(fits$spp, species$spp)]
+    if (is.na(raster_files)) NA_character_ else plot_raster_months(raster_files, sp, cfg)
+  }, pattern = map(raster_files, fits), format = "file", iteration = "vector")
 )
