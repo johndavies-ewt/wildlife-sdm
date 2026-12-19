@@ -49,3 +49,14 @@ default:
   tier_auc: 0.8                # model skill needed for tier 1
   tier_min_cards: 10           # cards in the pentad under a cell for tier 1
   out_dir: outputs
+
+  # --- species knowledge base (expert rules) ----------------------------------
+  knowledge:
+    sheet_id: 1IBG2-Ar3JiUupp-O3d5pp55Ig54gc_Sh25meEJLqmc0   # Google Sheet "Species knowledge base"
+    traits_file: knowledge/species_traits.csv               # committed snapshot read by the pipeline
+    habitat_codes_file: knowledge/habitat_codes.csv
+  admin0_url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson
+  masks:
+    elev_buffer_m: 200          # soft mode: tolerance outside the elevation band
+    soft_factor: 0.1            # soft mode: multiplier outside the rules
+    min_habitat_fraction: 0.05  # hard mode: minimum habitat share in a cell

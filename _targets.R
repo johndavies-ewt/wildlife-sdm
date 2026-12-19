@@ -54,12 +54,24 @@ list(
              pattern = map(fits), iteration = "list"),
   tar_target(pred_all, data.table::rbindlist(preds)),
 
+  # expert rules from the species knowledge base (committed sheet snapshot)
+  tar_target(traits_file, cfg$knowledge$traits_file, format = "file"),
+  tar_target(traits, read_traits(traits_file)),
+  tar_target(admin0_file, {
+    f <- file.path("data", "cache", "ne_10m_admin_0_countries.geojson")
+    dir.create(dirname(f), showWarnings = FALSE, recursive = TRUE)
+    if (!file.exists(f)) utils::download.file(cfg$admin0_url, f, mode = "wb", quiet = TRUE)
+    f
+  }, format = "file"),
+  tar_target(cells, merge(h3_static[, .(h3, elev)], h3_countries(grid, admin0_file), by = "h3")),
+  tar_target(pred_masked, apply_masks(pred_all, traits, cells, cfg)),
+
   # outputs
-  tar_target(pred_tiered, add_tiers(pred_all, metrics, grid, cards_per_pentad, cfg)),
-  tar_target(status, occurrence_status(pred_all)),
+  tar_target(pred_tiered, add_tiers(pred_masked, metrics, grid, cards_per_pentad, cfg)),
+  tar_target(status, occurrence_status(pred_masked)),
   tar_target(output_files, write_outputs(pred_tiered, status, metrics, species, cfg),
              format = "file"),
-  tar_target(modelled, species[spp %in% unique(pred_all$spp)]),
+  tar_target(modelled, species[spp %in% unique(pred_masked$spp)]),
   tar_target(map_files, vapply(seq_len(nrow(modelled)), function(i)
-    plot_species_months(pred_all, grid, modelled[i], cfg), ""), format = "file")
+    plot_species_months(pred_masked, grid, modelled[i], cfg), ""), format = "file")
 )

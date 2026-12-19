@@ -1,0 +1,12 @@
+habitat_code,description,mapped_from (layer and classes),status
+forest_afromontane,Afromontane / mistbelt indigenous forest,"SANBI VegMap: Northern Mistbelt Forest, Southern Mistbelt Forest, Northern Afrotemperate Forest (to confirm)",draft
+forest_lowland_riverine,"Lowland, scarp and riverine forest",SANBI VegMap forest units + riparian buffer from HydroRIVERS (to confirm),draft
+woodland_savanna,Savanna and woodland (bushveld),SANBI Savanna biome; WorldCover tree/shrub,draft
+grassland_montane,High-altitude grassland,SANBI Grassland biome above elevation threshold,draft
+fynbos,Fynbos and renosterveld,SANBI Fynbos biome,draft
+karoo,Nama and Succulent Karoo shrubland,SANBI Nama-Karoo and Succulent Karoo biomes,draft
+wetland,"Marsh, vlei and floodplain",WorldCover herbaceous wetland; JRC surface water seasonality,draft
+open_water,"Rivers, dams and lakes",JRC Global Surface Water occurrence,draft
+cultivated,Cropland and pasture,WorldCover cropland,draft
+urban,"Towns, gardens and parks",WorldCover built-up,draft
+plantation,Exotic timber plantations (not indigenous forest),SANLC plantation classes (to confirm),draft

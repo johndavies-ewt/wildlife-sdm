@@ -5,3 +5,4 @@ outputs/
 renv/library/
 renv/staging/
 *.tif
+data/cache/

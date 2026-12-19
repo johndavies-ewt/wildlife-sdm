@@ -36,6 +36,14 @@ The pilot (25 species, Limpopo and Mpumalanga) runs in about 15 minutes on a sma
 
 These match the `dist` schema of the shared data architecture (Supabase + PostGIS). H3 indexes are written as hex strings; convert them on load with `h3_string_to_index()` (h3-pg) or `('x' || lpad(h3, 16, '0'))::bit(64)::bigint`.
 
+## Expert rules and data catalogue
+
+- **Species knowledge base.** A Google Sheet ("Species knowledge base" in the Drive folder "Wildlife SDM") holds the expert rules for each species: residency, months, checklist countries, habitat codes, elevation limits, mask mode and sensitivity. `Rscript scripts/snapshot_knowledge.R` copies it into `knowledge/species_traits.csv`, plus a dated copy. Commit that before a run. `R/knowledge.R` then applies the rules:
+  - **hard** sets the probability to 0 outside the elevation band, the checklist countries or the required habitat.
+  - **soft** multiplies it by 0.1 outside the elevation band ± 200 m or the checklist countries.
+  - The unmasked value stays in `p_model`, and `mask_reason` says why a cell was changed.
+- **Data catalogue.** `data/catalogue.csv` lists every dataset: source, resolution, licence, commercial-use status and access. Add a row before adding a layer.
+
 ## Configuration
 
 Everything that changes between runs lives in `config/config.yml` (region, years, H3 resolution, covariate sources, model settings) and `config/species_*.csv` (which species). To extend the region, add provinces or countries to `region.names`. To add a covariate, write one function in `R/covariates.R` and add it to the stack.

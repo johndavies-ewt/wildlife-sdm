@@ -1,0 +1,26 @@
+spp,common_name,scientific_name,taxon_group,residency,months_present,countries_present,checklist_source,habitat_primary,habitat_secondary,habitat_required,elev_min_m,elev_max_m,elev_source,mask_mode,sensitivity,notes,references,reviewer,review_date,map_status,atlas_detections,atlas_elev_p05,atlas_elev_p95,atlas_months_main,pilot_note
+720,Black-fronted Bushshrike,Chlorophoneus nigrifrons,birds,,,,,,,,,,,none,0,,,,,draft,327,1127,1514,"1,2,3,4,5,6,7,8,9,10,11,12",forest specialist; Lowveld target
+723,Grey-headed Bushshrike,Malaconotus blanchoti,birds,,,,,,,,,,,none,0,,,,,draft,20007,215,1361,"1,2,3,4,5,6,7,8,9,10,11,12",woodland resident
+719,Orange-breasted Bushshrike,Chlorophoneus sulfureopectus,birds,,,,,,,,,,,none,0,,,,,draft,27544,215,1363,"1,2,3,4,5,6,7,8,9,10,11,12",woodland resident
+709,Southern Boubou,Laniarius ferrugineus,birds,,,,,,,,,,,none,0,,,,,draft,26292,248,1612,"1,2,3,4,5,6,7,8,9,10,11,12",common resident
+439,Crested Barbet,Trachyphonus vaillantii,birds,,,,,,,,,,,none,0,,,,,draft,37082,221,1509,"1,2,3,4,5,6,7,8,9,10,11,12",common resident
+339,Grey Go-away-bird,Crinifer concolor,birds,,,,,,,,,,,none,0,,,,,draft,40342,215,1322,"1,2,3,4,5,6,7,8,9,10,11,12",common resident
+533,Arrow-marked Babbler,Turdoides jardineii,birds,,,,,,,,,,,none,0,,,,,draft,36890,219,1363,"1,2,3,4,5,6,7,8,9,10,11,12",common resident
+588,White-browed Scrub Robin,Cercotrichas leucophrys,birds,,,,,,,,,,,none,0,,,,,draft,36230,219,1322,"1,2,3,4,5,6,7,8,9,10,11,12",common resident
+393,Narina Trogon,Apaloderma narina,birds,,,,,,,,,,,none,0,,,,,draft,1759,522,1688,"1,8,9,10,11,12",forest specialist; partial migrant
+337,Purple-crested Turaco,Gallirex porphyreolophus,birds,,,,,,,,,,,none,0,,,,,draft,15591,193,1264,"1,2,3,4,5,6,7,8,9,10,11,12",riverine forest
+149,African Fish Eagle,Haliaeetus vocifer,birds,,,,,,,,,,,none,0,,,,,draft,26460,193,1503,"1,2,3,4,5,6,7,8,9,10,11,12",wetland resident
+413,Lilac-breasted Roller,Coracias caudatus,birds,,,,,,,,,,,none,0,,,,,draft,28243,205,1191,"1,2,3,4,5,6,7,8,9,10,11,12",savanna resident
+399,Woodland Kingfisher,Halcyon senegalensis,birds,intra-African migrant,,,,,,,,,,none,0,,,,,draft,18902,215,1322,"1,2,3,11,12",intra-African migrant
+404,European Bee-eater,Merops apiaster,birds,Palearctic migrant,,,,,,,,,,none,0,,,,,draft,23318,221,1437,"1,2,3,4,10,11,12",Palearctic migrant
+493,Barn Swallow,Hirundo rustica,birds,Palearctic migrant,,,,,,,,,,none,0,,,,,draft,31763,219,1717,"1,2,3,4,10,11,12",Palearctic migrant
+708,Red-backed Shrike,Lanius collurio,birds,Palearctic migrant,,,,,,,,,,none,0,,,,,draft,16961,206,1337,"1,2,3,4,11,12",Palearctic migrant
+352,Diederik Cuckoo,Chrysococcyx caprius,birds,intra-African migrant,,,,,,,,,,none,0,,,,,draft,21539,215,1659,"1,2,3,10,11,12",intra-African migrant
+137,Wahlberg's Eagle,Hieraaetus wahlbergi,birds,intra-African migrant,,,,,,,,,,none,0,,,,,draft,11404,215,1276,"1,2,3,9,10,11,12",intra-African migrant
+129,Yellow-billed Kite,Milvus migrans aegyptius,birds,intra-African migrant,,,,,,,,,,none,0,,,,,draft,8109,193,1305,"1,2,8,9,10,11,12",intra-African migrant
+119,Amur Falcon,Falco amurensis,birds,Palearctic migrant,,,,,,,,,,none,0,,,,,draft,6378,254,1820,"1,2,3,12",Palearctic migrant
+750,Gurney's Sugarbird,Promerops gurneyi,birds,,,,,,,,,,,none,0,,,,,draft,968,1160,1940,"2,3,4,5,6,7,8,9,10,11,12",montane specialist
+751,Malachite Sunbird,Nectarinia famosa,birds,,,,,,,,,,,none,0,,,,,draft,2156,1160,2136,"1,2,3,4,5,6,7,8,9,10,11,12",montane/grassland
+216,Blue Crane,Grus paradisea,birds,,,,,,,,,,,none,1,,,,,draft,1811,1160,1950,"1,2,3,4,5,6,7,8,9,10,11,12",grassland; threatened
+131,Bat Hawk,Macheiramphus alcinus,birds,,,,,,,,,,,none,1,,,,,draft,288,227,1031,"1,2,3,4,5,6,7,8,9,10,11,12",scarce resident
+578,Chorister Robin-Chat,Cossypha dichroa,birds,,,,,,,,,,,none,0,,,,,draft,2393,863,1688,"1,2,3,4,5,6,7,8,9,10,11,12",montane forest
