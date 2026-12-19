@@ -30,7 +30,7 @@ The pilot (25 species, Limpopo and Mpumalanga, 261,700 pixels) runs in about 45 
 4. **Models** (`R/model.R`). One LightGBM model per species. The response is detected (1/0) per card. Predictors are the covariates, month (as sine and cosine), log effort hours, and latitude and longitude. Skill is measured by 5-fold cross-validation with 1° spatial blocks, reporting AUC, Brier score and calibration slope. The model is fitted on pentads and predicted on every 1 km pixel at 2 hours' effort. Each species' predictions are recalibrated with a logistic fit on its out-of-fold predictions, so the 0–1 values are calibrated.
 5. **Outputs** (`R/raster_outputs.R`):
    - `rasters/spp_<code>_1km.tif`: one Cloud-Optimised GeoTIFF per species, 12 bands (Jan–Dec), integer 0–100 (percent), 255 = no data, ZSTD compression, EPSG:4326 at 30″. About 1.4 MB per species. Read in R with `terra::rast()`; divide by 100 for 0–1.
-   - `occurrence_h3_r{8,7,6,5}.parquet`: `spp, h3, month, p_mean, p_max, tier`, summarised from the 1 km rasters at each H3 resolution's res-8 cell centres. `p_mean` is the average over the cell, `p_max` the best pixel in it ("somewhere in this cell"). Rows with `p_max` below 0.01 are dropped. Tier 1 is expected (good model and at least 10 atlas cards behind the cell), 2 is possible, 3 is low data.
+   - `occurrence_h3_r5.parquet`, `occurrence_h3_r6.parquet` (loaded into Postgres) and `h3_r7/<h3_r5>.parquet`, `h3_r8/<h3_r5>.parquet` (split by res-5 parent for Storage and offline packs): `spp, h3, month, p_mean, p_max, tier`, summarised from the 1 km rasters at each H3 resolution's res-8 cell centres. `p_mean` is the average over the cell, `p_max` the best pixel in it ("somewhere in this cell"). Rows with `p_max` below 0.01 are dropped. Tier 1 is expected (good model and at least 10 atlas cards behind the cell), 2 is possible, 3 is low data.
    - `sdm_metrics.csv`: model skill per species.
    - `maps/spp_<code>_1km.png`: 12-month maps.
 
@@ -65,7 +65,7 @@ Everything that changes between runs lives in `config/config.yml` (region, years
 ## Known limits of the pilot
 
 - Predictions cover only pixels inside surveyed pentads, so unsurveyed pentads show as small holes. Extending to every pixel in the region is a config change once expert masks are in place.
-- Resolution-8 tables are large (47 million rows and 122 MB for 25 species), so the app should query resolutions 5–7 by default and fetch res 8 on demand, or read the COGs directly.
+- Resolution-8 tables are large (47 million rows and 122 MB for 25 species), so only resolutions 5 and 6 go into Postgres; resolutions 7 and 8 are written as one small file per res-5 cell (814 files each, about 0.03 and 0.13 MB) for Storage.
 
 - No NDVI layer yet. MODIS monthly NDVI needs a NASA Earthdata login, so vegetation currently comes from WorldCover fractions only.
 - There is no expert-range clipping yet; BirdLife range maps need a data request.

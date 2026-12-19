@@ -64,7 +64,7 @@ list(
                                      metrics[spp == fits$spp, auc], cards_per_pentad, cfg),
              pattern = map(raster_files, fits), iteration = "list"),
   tar_target(h3_all, data.table::rbindlist(h3_tables)),
-  tar_target(h3_files, write_h3_tables(h3_all, cfg), format = "file"),
+  tar_target(h3_files, write_h3_tables(h3_all, h3_cells, cfg), format = "file"),
   tar_target(metrics_file, {
     f <- file.path(cfg$out_dir, "sdm_metrics.csv")
     dir.create(cfg$out_dir, showWarnings = FALSE, recursive = TRUE)

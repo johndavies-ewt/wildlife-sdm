@@ -113,13 +113,32 @@ h3_summaries <- function(raster_file, spp, h3_cells, auc, cards_per_pentad, cfg)
   data.table::rbindlist(out)
 }
 
-write_h3_tables <- function(h3_all, cfg) {
+#' Write the H3 tables. Resolutions 5 and 6 go to one Parquet file each (loaded into Postgres).
+#' Resolutions in `split_res` (7 and 8) are split by their res-5 parent into
+#' `h3_r{res}/{h3_r5}.parquet`, the same cut the app's offline packs use.
+write_h3_tables <- function(h3_all, h3_cells, cfg, split_res = c(7L, 8L)) {
   dir.create(cfg$out_dir, showWarnings = FALSE, recursive = TRUE)
+  cols <- c("spp", "h3", "month", "p_mean", "p_max", "tier")
   files <- character()
   for (res in sort(unique(h3_all$h3_res))) {
-    f <- file.path(cfg$out_dir, sprintf("occurrence_h3_r%d.parquet", res))
-    arrow::write_parquet(h3_all[h3_res == res, .(spp, h3, month, p_mean, p_max, tier)], f)
-    files <- c(files, f)
+    d <- h3_all[h3_res == res, ..cols]
+    if (res %in% split_res) {
+      parent <- unique(h3_cells[, c(paste0("h3_", res), "h3_5"), with = FALSE])
+      data.table::setnames(parent, c("h3", "h3_r5"))
+      d <- merge(d, parent, by = "h3")
+      dir <- file.path(cfg$out_dir, sprintf("h3_r%d", res))
+      unlink(dir, recursive = TRUE); dir.create(dir, recursive = TRUE)
+      parts <- split(d, by = "h3_r5", keep.by = FALSE)
+      for (k in names(parts)) {
+        f <- file.path(dir, paste0(k, ".parquet"))
+        arrow::write_parquet(parts[[k]], f)
+        files <- c(files, f)
+      }
+    } else {
+      f <- file.path(cfg$out_dir, sprintf("occurrence_h3_r%d.parquet", res))
+      arrow::write_parquet(d, f)
+      files <- c(files, f)
+    }
   }
   files
 }
