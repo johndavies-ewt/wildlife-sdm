@@ -55,38 +55,50 @@ fit_species <- function(cards, pentad_static, pentad_monthly, cfg) {
     return(list(spp = spp, model = NULL,
                 metrics = data.table::data.table(spp = spp, n_cards = nrow(d),
                   n_detections = n_det, auc = NA_real_, brier = NA_real_,
-                  brier_null = NA_real_, calib_slope = NA_real_, note = "too few detections")))
+                  brier_null = NA_real_, brier_recal = NA_real_, calib_slope_raw = NA_real_,
+                  note = "too few detections")))
   }
   y <- as.integer(d$detected)
   fold <- spatial_folds(d$lat, d$lon, cfg$cv_block_deg, cfg$cv_folds)
   oof <- rep(NA_real_, nrow(d))
   for (k in sort(unique(fold))) {
     tr <- fold != k
-    m  <- fit_lgb(d[tr, ..feats], y[tr], cfg)
-    oof[!tr] <- predict(m, as.matrix(d[!tr, ..feats]))
+    m  <- fit_lgb(d[tr, feats, with = FALSE], y[tr], cfg)
+    oof[!tr] <- predict(m, as.matrix(d[!tr, feats, with = FALSE]))
   }
   auc <- as.numeric(pROC::auc(pROC::roc(y, oof, quiet = TRUE)))
   brier <- mean((oof - y)^2)
   brier_null <- mean((mean(y) - y)^2)
   eps <- 1e-6
   lo <- qlogis(pmin(pmax(oof, eps), 1 - eps))
-  calib_slope <- unname(coef(glm(y ~ lo, family = binomial()))[2])
-  final <- fit_lgb(d[, ..feats], y, cfg)
+  # Platt recalibration from out-of-fold predictions: boosted trees tend to
+  # be over-confident (calibration slope < 1), so predictions are mapped
+  # through a logistic fit of the observed outcome on logit(oof).
+  cal <- unname(coef(glm(y ~ lo, family = binomial())))
+  calib_slope <- cal[2]
+  oof_cal <- plogis(cal[1] + cal[2] * lo)
+  final <- fit_lgb(d[, feats, with = FALSE], y, cfg)
   list(
     spp = spp,
-    model = lightgbm::lgb.save(final, tempfile()) |> readLines() |> paste(collapse = "\n"),
+    model = model_to_string(final),
+    calibration = cal,
     metrics = data.table::data.table(spp = spp, n_cards = nrow(d), n_detections = n_det,
-      auc = auc, brier = brier, brier_null = brier_null, calib_slope = calib_slope,
-      note = ""),
+      auc = auc, brier = brier, brier_null = brier_null,
+      brier_recal = mean((oof_cal - y)^2),  # optimistic: recalibration fitted on these oof
+      calib_slope_raw = calib_slope, note = ""),
     oof = data.table::data.table(spp = spp, Pentad = d$Pentad, month = d$month,
                                  detected = y, p_oof = oof)
   )
 }
 
-load_model <- function(model_string) {
+model_to_string <- function(booster) {
   f <- tempfile(fileext = ".txt")
-  writeLines(model_string, f)
-  lightgbm::lgb.load(f)
+  lightgbm::lgb.save(booster, f)
+  paste(readLines(f), collapse = "\n")
+}
+
+load_model <- function(model_string) {
+  lightgbm::lgb.load(model_str = model_string)
 }
 
 #' Predict every H3 cell x month at standard effort.
@@ -96,6 +108,9 @@ predict_species <- function(fit, h3_static, h3_monthly, cfg) {
   d <- merge(h3_monthly, h3_static, by = "h3")
   d <- add_time_effort(d, rep(cfg$standard_effort_hours, nrow(d)))
   feats <- model_features(cfg)
-  d[, p_detect := predict(m, as.matrix(d[, ..feats]))]
+  eps <- 1e-6
+  raw <- predict(m, as.matrix(d[, feats, with = FALSE]))
+  lo  <- qlogis(pmin(pmax(raw, eps), 1 - eps))
+  d[, p_detect := plogis(fit$calibration[1] + fit$calibration[2] * lo)]
   d[, .(spp = fit$spp, h3, month, p_detect)]
 }

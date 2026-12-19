@@ -16,7 +16,7 @@ targets::tar_make()      # runs only the steps whose code, config or inputs chan
 targets::tar_visnetwork()  # shows the pipeline graph
 ```
 
-The pilot (25 species, Limpopo and Mpumalanga) runs on a laptop. Outputs land in `outputs/`.
+The pilot (25 species, Limpopo and Mpumalanga) runs in about 15 minutes on a small machine. Outputs land in `outputs/`; results of the first run are in [`docs/pilot/`](docs/pilot/README.md).
 
 ## What the pipeline does
 
@@ -27,7 +27,7 @@ The pilot (25 species, Limpopo and Mpumalanga) runs on a laptop. Outputs land in
    - Terrain: Copernicus GLO-90 elevation and terrain ruggedness.
    - Vegetation and land cover: ESA WorldCover 2021 fractions of tree, shrub, grass, cropland, built-up, bare, water, wetland and mangrove.
    - Water: distance to open water or wetland.
-4. **Models** (`R/model.R`). One LightGBM model per species. The response is detected (1/0) per card. Predictors are the covariates, month (as sine and cosine), log effort hours, and latitude and longitude. Skill is measured by 5-fold cross-validation with 1° spatial blocks, reporting AUC, Brier score and calibration slope. The model is fitted on pentads and predicted on H3 cells at 2 hours' effort.
+4. **Models** (`R/model.R`). One LightGBM model per species. The response is detected (1/0) per card. Predictors are the covariates, month (as sine and cosine), log effort hours, and latitude and longitude. Skill is measured by 5-fold cross-validation with 1° spatial blocks, reporting AUC, Brier score and calibration slope. The model is fitted on pentads and predicted on H3 cells at 2 hours' effort. Each species' predictions are recalibrated with a logistic fit on its out-of-fold predictions, so the 0–1 values are calibrated.
 5. **Outputs** (`R/outputs.R`):
    - `occurrence_month.parquet`: `spp, h3, month, p_detect, tier`. Rows with `p_detect` below 0.01 are dropped. Tier 1 is expected, 2 is possible and 3 is low data.
    - `occurrence_status.parquet`: `spp, h3, status, best_months, peak_p`. Status is one of resident, summer visitor, winter visitor or seasonal.
