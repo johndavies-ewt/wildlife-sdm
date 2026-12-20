@@ -212,6 +212,14 @@ trait_row <- function(traits, s) traits[as.integer(traits$spp) == as.integer(s)]
 #' Combine the per-species files: res 5 and 6 as one file each (database
 #' tables), res 7 split by res-5 parent (h3_r7/<h3_r5>.parquet, for Storage and
 #' offline packs). Streams through arrow, so it never loads everything at once.
+# H3 hex string (15 hex chars, < 2^60) -> native uint64 Arrow array.
+h3_to_u64 <- function(h) {
+  hi <- strtoi(substr(h, 1, 7), 16L)                       # top 28 bits (15-char ids)
+  lo <- as.numeric(paste0("0x", substr(h, 8, 15)))         # low 32 bits
+  v <- bit64::as.integer64(hi) * bit64::as.integer64(2^32) + bit64::as.integer64(lo)
+  arrow::Array$create(v)$cast(arrow::uint64())
+}
+
 write_sdm_outputs <- function(pred_files, ranges, species, metrics, cfg) {
   pred_files <- pred_files[file.size(pred_files) > 0]
   ds <- arrow::open_dataset(pred_files)
@@ -236,10 +244,11 @@ write_sdm_outputs <- function(pred_files, ranges, species, metrics, cfg) {
                                                                 dplyr::all_of(c(cols, "h3_r5")))))
     data.table::setorder(x, h3_r5, h3, spp, month)
     f <- file.path(dir7, paste0(p, ".parquet"))
-    x[, `:=`(p_mean = round(p_mean, 4), p_max = round(p_max, 4))]
-    tb <- arrow::Table$create(x, schema = arrow::schema(
-      spp = arrow::int16(), h3 = arrow::utf8(), month = arrow::uint8(), p_mean = arrow::float32(),
-      p_max = arrow::float32(), tier = arrow::uint8(), h3_r5 = arrow::utf8()))
+    x[, `:=`(p_mean = as.integer(round(p_mean * 100)), p_max = as.integer(round(p_max * 100)))]
+    u8 <- function(v) arrow::Array$create(v)$cast(arrow::uint8())
+    tb <- arrow::Table$create(h3 = h3_to_u64(x$h3), spp = arrow::Array$create(x$spp)$cast(arrow::int16()),
+                              month = u8(x$month), p_mean = u8(x$p_mean), p_max = u8(x$p_max),
+                              tier = u8(x$tier), h3_r5 = h3_to_u64(x$h3_r5))
     arrow::write_parquet(tb, f, chunk_size = 50000L, compression = "zstd")
   }
   out <- c(out, list.files(dir7, full.names = TRUE))
