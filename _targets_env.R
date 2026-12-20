@@ -35,8 +35,11 @@ list(
   tar_target(cells_file, write_env_cells(cells, ecfg), format = "file"),
 
   # one branch per builder (CHELSA annual, CHELSA monthly, DEM, WorldCover)
-  tar_target(builders, unique(ecfg$layers$builder)),
-  tar_target(layers, build_layers(builders, ecfg, terra::unwrap(template)),
+  # config slices, so editing unrelated settings does not rebuild the layers
+  tar_target(build_cfg, ecfg[c("version", "chelsa", "dem", "worldcover", "fine_res_deg", "gee_dir")]),
+  tar_target(layer_vars, ecfg$layers[, .(variable, builder)]),
+  tar_target(builders, unique(layer_vars$builder)),
+  tar_target(layers, build_layers(builders, build_cfg, layer_vars, terra::unwrap(template)),
              pattern = map(builders), format = "file"),
   tar_target(layer_files, write_env_layers(layers, pixel_index, cells, ecfg),
              pattern = map(layers), format = "file"),

@@ -14,7 +14,7 @@
 // the pay-as-you-go plan; this script needs well under an hour of compute.
 
 // ---- grid: must match config/env.yml (region bbox snapped to 1/120 degree) ----
-var XMIN = 11.725, YMAX = -10.475, XMAX = 40.85, YMIN = -34.825;   // filled in from the R template
+var XMIN = 1406 / 120, XMAX = 4902 / 120, YMIN = -4179 / 120, YMAX = -1256 / 120;   // env stack template (config/env.yml), 30" grid
 var RES = 1 / 120;
 var CRS = 'EPSG:4326';
 var TRANSFORM = [RES, 0, XMIN, 0, -RES, YMAX];

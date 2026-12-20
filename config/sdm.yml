@@ -1,0 +1,44 @@
+default:
+  # --- species models on the H3 environment stack ------------------------------
+  stack_dir: env/env_2026_12_r7          # environment stack version to read
+  species_file: config/species_pilot.csv
+  traits_file: knowledge/species_traits.csv
+  covariate_sets_file: config/covariate_sets.csv
+
+  # atlas (SABAP2 / ABAP) country names as the API spells them
+  countries: [southafrica, lesotho, eswatini, namibia, botswana, zimbabwe, mozambique]
+  years: [2008, 2025]
+  min_hours: 2                 # full-protocol cards only
+  universe_ref_spp: 149        # any species: with inclnull = 1 the API returns every card
+
+  # modelling area
+  admin1_url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson
+  clip_bbox: [10, -36, 42, -8]
+  range:
+    min_records_admin1: 3      # a province or region joins the range after this many records
+    default_buffer_km: 150
+
+  # model
+  use_latlon: true
+  standard_effort_hours: 2
+  cv_folds: 5
+  cv_block_deg: 1
+  lgb_params:
+    objective: binary
+    learning_rate: 0.05
+    num_leaves: 15
+    min_data_in_leaf: 100
+    lambda_l2: 5
+    feature_fraction: 0.8
+    bagging_fraction: 0.8
+    bagging_freq: 1
+    verbose: -1
+    num_threads: 0
+  lgb_rounds: 400
+  min_detections: 30
+
+  # outputs
+  rollup_res: [6, 5]
+  min_p_store: 0.01
+  tier_auc: 0.8
+  out_dir: outputs/sdm_r7

@@ -177,8 +177,8 @@ build_gee <- function(cfg, template, builder, vars) {
 
 #' Build all layers that one builder makes and save them as one GeoTIFF
 #' (kept on disk, not in memory). Returns the file path.
-build_layers <- function(builder, cfg, template) {
-  vars <- cfg$layers$variable[cfg$layers$builder == builder]
+build_layers <- function(builder, cfg, layer_vars, template) {
+  vars <- layer_vars$variable[layer_vars$builder == builder]
   r <- switch(builder,
     chelsa = build_chelsa(cfg, template, vars),
     chelsa_monthly = build_chelsa_monthly(cfg, template, vars),

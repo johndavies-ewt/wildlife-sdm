@@ -4,3 +4,6 @@ main:
 env:
   script: _targets_env.R
   store: _targets_env
+sdm:
+  script: _targets_sdm.R
+  store: _targets_sdm
