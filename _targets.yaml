@@ -1,0 +1,6 @@
+main:
+  script: _targets.R
+  store: _targets
+env:
+  script: _targets_env.R
+  store: _targets_env

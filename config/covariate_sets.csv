@@ -1,0 +1,5 @@
+set,variables,note
+core,"bio1,bio4,bio12,bio15,tas,pr,elev,elev_sd,tri,lc_tree,lc_shrub,lc_grass,lc_crop,lc_built,lc_bare,lc_water,lc_wetland,dist_water_km,ndvi",Every species
+forest,"canopy_height_m,canopy_gt5m_pct,canopy_gt15m_pct",Forest and woodland birds
+water,"water_occurrence,water_seasonal_pct,water_permanent_pct",Waterbirds and riverine species
+open,"canopy_gt5m_pct",Grassland and open-country species (tree cover as an avoidance signal)

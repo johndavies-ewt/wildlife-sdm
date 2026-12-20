@@ -1,0 +1,27 @@
+variable,group,description,units,monthly,type,scale,offset,builder,source,source_version,licence,scope
+bio1,climate,Annual mean temperature,degC,FALSE,uint8,0.25,-20,chelsa,CHELSA,V2.1 1981-2010,CC0,global
+bio4,climate,Temperature seasonality (SD x 100),degC x 100,FALSE,uint16,1,0,chelsa,CHELSA,V2.1 1981-2010,CC0,global
+bio12,climate,Annual precipitation,mm,FALSE,uint16,1,0,chelsa,CHELSA,V2.1 1981-2010,CC0,global
+bio15,climate,Precipitation seasonality (CV),percent,FALSE,uint8,1,0,chelsa,CHELSA,V2.1 1981-2010,CC0,global
+tas,climate,Monthly mean temperature,degC,TRUE,uint8,0.25,-20,chelsa_monthly,CHELSA,V2.1 1981-2010,CC0,global
+pr,climate,Monthly precipitation,mm,TRUE,uint16,0.1,0,chelsa_monthly,CHELSA,V2.1 1981-2010,CC0,global
+elev,terrain,Mean elevation,m,FALSE,uint16,1,-500,dem,Copernicus DEM GLO-90,2021,Copernicus DEM licence (free incl. commercial),global
+elev_sd,terrain,Elevation spread within cell (SD of 250 m values),m,FALSE,uint16,0.1,0,dem,Copernicus DEM GLO-90,2021,Copernicus DEM licence (free incl. commercial),global
+tri,terrain,Terrain ruggedness index (250 m),m,FALSE,uint16,0.1,0,dem,Copernicus DEM GLO-90,2021,Copernicus DEM licence (free incl. commercial),global
+lc_tree,landcover,Tree cover fraction,fraction,FALSE,uint8,0.004,0,worldcover,ESA WorldCover,2021 v200,CC-BY 4.0,global
+lc_shrub,landcover,Shrubland fraction,fraction,FALSE,uint8,0.004,0,worldcover,ESA WorldCover,2021 v200,CC-BY 4.0,global
+lc_grass,landcover,Grassland fraction,fraction,FALSE,uint8,0.004,0,worldcover,ESA WorldCover,2021 v200,CC-BY 4.0,global
+lc_crop,landcover,Cropland fraction,fraction,FALSE,uint8,0.004,0,worldcover,ESA WorldCover,2021 v200,CC-BY 4.0,global
+lc_built,landcover,Built-up fraction,fraction,FALSE,uint8,0.004,0,worldcover,ESA WorldCover,2021 v200,CC-BY 4.0,global
+lc_bare,landcover,Bare or sparse vegetation fraction,fraction,FALSE,uint8,0.004,0,worldcover,ESA WorldCover,2021 v200,CC-BY 4.0,global
+lc_water,landcover,Permanent water fraction,fraction,FALSE,uint8,0.004,0,worldcover,ESA WorldCover,2021 v200,CC-BY 4.0,global
+lc_wetland,landcover,Herbaceous wetland fraction,fraction,FALSE,uint8,0.004,0,worldcover,ESA WorldCover,2021 v200,CC-BY 4.0,global
+lc_mangrove,landcover,Mangrove fraction,fraction,FALSE,uint8,0.004,0,worldcover,ESA WorldCover,2021 v200,CC-BY 4.0,global
+dist_water_km,water,Distance to open water or wetland,km,FALSE,uint16,0.1,0,worldcover,ESA WorldCover,2021 v200,CC-BY 4.0,global
+ndvi,vegetation,Monthly mean NDVI 2014-2023,NDVI,TRUE,uint8,0.005,-0.2,gee_ndvi,MODIS MOD13A3 v061 via Earth Engine,2014-2023,NASA open data,global
+water_occurrence,water,Share of time with surface water 1984-2021,percent,FALSE,uint8,0.5,0,gee_water,JRC Global Surface Water via Earth Engine,v1.4,Copernicus free incl. commercial (attribution),global
+water_seasonal_pct,water,Share of cell with seasonal water,percent,FALSE,uint8,0.5,0,gee_water,JRC Global Surface Water via Earth Engine,v1.4,Copernicus free incl. commercial (attribution),global
+water_permanent_pct,water,Share of cell with permanent water,percent,FALSE,uint8,0.5,0,gee_water,JRC Global Surface Water via Earth Engine,v1.4,Copernicus free incl. commercial (attribution),global
+canopy_height_m,vegetation,Mean canopy height,m,FALSE,uint16,0.1,0,gee_canopy,ETH Global Canopy Height via Earth Engine,2020 v1,CC-BY 4.0,global
+canopy_gt5m_pct,vegetation,Share of cell with canopy over 5 m,percent,FALSE,uint8,0.5,0,gee_canopy,ETH Global Canopy Height via Earth Engine,2020 v1,CC-BY 4.0,global
+canopy_gt15m_pct,vegetation,Share of cell with canopy over 15 m,percent,FALSE,uint8,0.5,0,gee_canopy,ETH Global Canopy Height via Earth Engine,2020 v1,CC-BY 4.0,global

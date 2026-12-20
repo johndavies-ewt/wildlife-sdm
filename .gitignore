@@ -6,3 +6,5 @@ renv/library/
 renv/staging/
 *.tif
 data/cache/
+_targets_env/
+env/
