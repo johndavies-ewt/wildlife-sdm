@@ -208,3 +208,32 @@ rollup_h3 <- function(pred, res_from, res_to, cfg, auc) {
 
 #' The knowledge-base row for one species (empty table if none).
 trait_row <- function(traits, s) traits[as.integer(traits$spp) == as.integer(s)]
+
+#' Combine the per-species files: res 5 and 6 as one file each (database
+#' tables), res 7 split by res-5 parent (h3_r7/<h3_r5>.parquet, for Storage and
+#' offline packs). Streams through arrow, so it never loads everything at once.
+write_sdm_outputs <- function(pred_files, ranges, species, metrics, cfg) {
+  pred_files <- pred_files[file.size(pred_files) > 0]
+  ds <- arrow::open_dataset(pred_files)
+  cols <- c("spp", "h3", "month", "p_mean", "p_max", "tier")
+  out <- character()
+  for (r in sort(unlist(cfg$rollup_res))) {
+    f <- file.path(cfg$out_dir, sprintf("occurrence_h3_r%d.parquet", r))
+    x <- dplyr::collect(dplyr::select(dplyr::filter(ds, h3_res == r), dplyr::all_of(cols)))
+    arrow::write_parquet(x, f); out <- c(out, f)
+  }
+  dir7 <- file.path(cfg$out_dir, "h3_r7"); unlink(dir7, recursive = TRUE)
+  arrow::write_dataset(dplyr::select(dplyr::filter(ds, h3_res == 7L), dplyr::all_of(c(cols, "h3_r5"))),
+                       dir7, partitioning = "h3_r5", format = "parquet")
+  for (d in list.dirs(dir7, recursive = FALSE)) {          # h3_r5=<cell>/part-0.parquet -> <cell>.parquet
+    f <- file.path(dir7, paste0(sub("^h3_r5=", "", basename(d)), ".parquet"))
+    file.rename(list.files(d, full.names = TRUE)[1], f); unlink(d, recursive = TRUE)
+  }
+  out <- c(out, list.files(dir7, full.names = TRUE))
+  rng <- data.table::rbindlist(lapply(ranges, function(r) if (is.null(r)) NULL else
+    data.table::data.table(spp = r$spp, range_source = r$source,
+                           range_units = paste(r$units, collapse = ","), buffer_km = r$buffer_km)))
+  f <- file.path(cfg$out_dir, "sdm_metrics.csv")
+  data.table::fwrite(merge(merge(species, metrics, by = "spp"), rng, by = "spp", all.x = TRUE), f)
+  c(out, f)
+}

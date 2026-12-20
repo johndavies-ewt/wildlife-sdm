@@ -52,24 +52,19 @@ list(
   tar_target(fits, fit_species_h3(spp, universe, detections, range_cells, pentad_cov, spp_vars, scfg),
              pattern = map(spp, detections, range_cells, spp_vars), iteration = "list"),
   tar_target(metrics, data.table::rbindlist(lapply(fits, `[[`, "metrics"))),
-  tar_target(preds, {
+  # one Parquet file per species (all resolutions), so outputs never sit in memory together
+  tar_target(pred_files, {
+    dir <- file.path(scfg$out_dir, "parts"); dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+    f <- file.path(dir, sprintf("spp_%s.parquet", fits$spp))
     p <- predict_species_h3(fits, range_cells, pentad_cov, scfg)
-    if (is.null(p)) NULL else rollup_h3(p, 7L, unlist(scfg$rollup_res), scfg, fits$metrics$auc)
-  }, pattern = map(fits, range_cells), iteration = "list"),
+    if (is.null(p)) { file.create(f); return(f) }   # no model: empty marker file
+    r <- rollup_h3(p, 7L, unlist(scfg$rollup_res), scfg, fits$metrics$auc)
+    par <- data.table::data.table(h3 = unique(r$h3))
+    par[, h3_r5 := h3jsr::get_parent(h3, res = 5)]
+    r <- merge(r, par, by = "h3")
+    arrow::write_parquet(r, f); f
+  }, pattern = map(fits, range_cells), format = "file"),
 
   # outputs
-  tar_target(out_files, {
-    dir.create(scfg$out_dir, recursive = TRUE, showWarnings = FALSE)
-    all <- data.table::rbindlist(preds)
-    fs <- vapply(sort(unique(all$h3_res)), function(r) {
-      f <- file.path(scfg$out_dir, sprintf("occurrence_h3_r%d.parquet", r))
-      arrow::write_parquet(all[h3_res == r, .(spp, h3, month, p_mean, p_max, tier)], f); f
-    }, "")
-    f <- file.path(scfg$out_dir, "sdm_metrics.csv")
-    rng <- data.table::rbindlist(lapply(ranges, function(r) if (is.null(r)) NULL else
-      data.table::data.table(spp = r$spp, range_source = r$source, range_units = paste(r$units, collapse = ","),
-                             buffer_km = r$buffer_km)))
-    data.table::fwrite(merge(merge(species, metrics, by = "spp"), rng, by = "spp", all.x = TRUE), f)
-    c(fs, f)
-  }, format = "file")
+  tar_target(out_files, write_sdm_outputs(pred_files, ranges, species, metrics, scfg), format = "file")
 )
