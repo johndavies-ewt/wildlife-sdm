@@ -222,12 +222,25 @@ write_sdm_outputs <- function(pred_files, ranges, species, metrics, cfg) {
     x <- dplyr::collect(dplyr::select(dplyr::filter(ds, h3_res == r), dplyr::all_of(cols)))
     arrow::write_parquet(x, f); out <- c(out, f)
   }
-  dir7 <- file.path(cfg$out_dir, "h3_r7"); unlink(dir7, recursive = TRUE)
-  arrow::write_dataset(dplyr::select(dplyr::filter(ds, h3_res == 7L), dplyr::all_of(c(cols, "h3_r5"))),
-                       dir7, partitioning = "h3_r5", format = "parquet")
-  for (d in list.dirs(dir7, recursive = FALSE)) {          # h3_r5=<cell>/part-0.parquet -> <cell>.parquet
-    f <- file.path(dir7, paste0(sub("^h3_r5=", "", basename(d)), ".parquet"))
-    file.rename(list.files(d, full.names = TRUE)[1], f); unlink(d, recursive = TRUE)
+  # r7 split by res-3 parent (cfg$split_res, default 3); rows sorted by h3_r5 then h3,
+  # with modest row groups, so one res-5 tile can be read out of a file.
+  split_res <- if (is.null(cfg$split_res)) 3L else as.integer(cfg$split_res)
+  dir7 <- file.path(cfg$out_dir, "h3_r7"); unlink(dir7, recursive = TRUE); dir.create(dir7, recursive = TRUE)
+  d7 <- dplyr::filter(ds, h3_res == 7L)
+  r5 <- unique(dplyr::collect(dplyr::distinct(d7, h3_r5))$h3_r5)
+  par <- data.table::data.table(h3_r5 = r5,
+    h3_par = unlist(h3jsr::get_parent(r5, res = split_res, simple = TRUE)))
+  for (p in sort(unique(par$h3_par))) {
+    kids <- par[h3_par == p, h3_r5]
+    x <- data.table::as.data.table(dplyr::collect(dplyr::select(dplyr::filter(d7, h3_r5 %in% kids),
+                                                                dplyr::all_of(c(cols, "h3_r5")))))
+    data.table::setorder(x, h3_r5, h3, spp, month)
+    f <- file.path(dir7, paste0(p, ".parquet"))
+    x[, `:=`(p_mean = round(p_mean, 4), p_max = round(p_max, 4))]
+    tb <- arrow::Table$create(x, schema = arrow::schema(
+      spp = arrow::int16(), h3 = arrow::utf8(), month = arrow::uint8(), p_mean = arrow::float32(),
+      p_max = arrow::float32(), tier = arrow::uint8(), h3_r5 = arrow::utf8()))
+    arrow::write_parquet(tb, f, chunk_size = 50000L, compression = "zstd")
   }
   out <- c(out, list.files(dir7, full.names = TRUE))
   rng <- data.table::rbindlist(lapply(ranges, function(r) if (is.null(r)) NULL else
