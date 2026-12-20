@@ -26,11 +26,18 @@ read_env_config <- function(path = "config/env.yml") {
   snap_res <- function(x) { d <- round(1 / x); if (abs(x - 1 / d) < 1e-6) 1 / d else x }
   cfg$work_res_deg <- snap_res(cfg$work_res_deg)
   cfg$fine_res_deg <- snap_res(cfg$fine_res_deg)
-  cfg$gee_dir <- file.path(cfg$gee_dir, cfg$gee_account)   # keep non-commercial and commercial exports apart
+  # Machine-specific folders come from environment variables (set them in .Renviron),
+  # so the same config works on any computer, e.g. with the stack on Google Drive:
+  #   WSDM_ENV_DIR  where the finished stack is written (default: out_dir in env.yml)
+  #   WSDM_GEE_DIR  the Drive folder the Earth Engine script exports to
+  #                 (default: <gee_dir>/<gee_account>)
+  if (nzchar(Sys.getenv("WSDM_ENV_DIR"))) cfg$out_dir <- Sys.getenv("WSDM_ENV_DIR")
+  cfg$gee_dir <- if (nzchar(Sys.getenv("WSDM_GEE_DIR"))) Sys.getenv("WSDM_GEE_DIR") else
+    file.path(cfg$gee_dir, cfg$gee_account)   # keep non-commercial and commercial exports apart
   cfg$layers <- data.table::fread(cfg$layers_file)
   # Earth Engine layers are built only once their GeoTIFFs are in gee_dir
   gee <- unique(cfg$layers$builder[startsWith(cfg$layers$builder, "gee_")])
-  missing <- gee[!file.exists(file.path(cfg$gee_dir, paste0(sub("^gee_", "", gee), ".tif")))]
+  missing <- gee[vapply(gee, function(b) length(gee_files(cfg, sub("^gee_", "", b))) == 0, logical(1))]
   if (length(missing)) {
     message("Skipping Earth Engine layers not yet exported: ", paste(missing, collapse = ", "),
             " (run scripts/gee/export_env_layers.js and put the files in ", cfg$gee_dir, ")")
@@ -166,9 +173,17 @@ build_worldcover <- function(cfg, template, fine_res) {
 
 #' Earth Engine export (scripts/gee/export_env_layers.js) on the template grid.
 #' Exports store values x 10 (water, canopy) or x 10000 (NDVI).
+#' Files of one Earth Engine export: <name>.tif, <name>_<account>.tif, or the tiles
+#' <name>_<account>-0000000000-0000000000.tif that Earth Engine writes for large exports.
+gee_files <- function(cfg, name) {
+  f <- list.files(cfg$gee_dir, full.names = TRUE,
+                  pattern = sprintf("^%s(_%s)?(-[0-9]+-[0-9]+)?\\.tif$", name, cfg$gee_account))
+  sort(f)
+}
+
 build_gee <- function(cfg, template, builder, vars) {
   name <- sub("^gee_", "", builder)
-  r <- terra::rast(file.path(cfg$gee_dir, paste0(name, ".tif")))
+  r <- terra::vrt(gee_files(cfg, name))   # one file, or the tiles Earth Engine splits a big export into
   r <- r / if (name == "ndvi") 10000 else 10
   if (!terra::compareGeom(r, template, stopOnError = FALSE)) r <- terra::resample(r, template, method = "bilinear")
   names(r) <- if (name == "ndvi") sprintf("ndvi_%02d", 1:12) else vars

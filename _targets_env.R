@@ -21,7 +21,7 @@ terra::terraOptions(memfrac = 0.3, progress = 0)   # let terra spill large raste
 list(
   tar_target(env_config_file, "config/env.yml", format = "file"),
   tar_target(env_layers_file, "config/env_layers.csv", format = "file"),
-  tar_target(ecfg, { env_layers_file; read_env_config(env_config_file) }),
+  tar_target(ecfg, { env_layers_file; read_env_config(env_config_file) }, cue = tar_cue(mode = "always")),
   tar_target(admin0_file, {
     f <- "data/cache/ne_10m_admin_0_countries.geojson"
     if (!file.exists(f)) { dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)

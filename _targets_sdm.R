@@ -11,7 +11,12 @@ tar_source("R")
 
 list(
   tar_target(sdm_config_file, "config/sdm.yml", format = "file"),
-  tar_target(scfg, yaml::read_yaml(sdm_config_file)$default),
+  tar_target(scfg, {
+    x <- yaml::read_yaml(sdm_config_file)$default
+    # WSDM_ENV_DIR (in .Renviron) points at the stack folder, e.g. on Google Drive
+    if (nzchar(Sys.getenv("WSDM_ENV_DIR"))) x$stack_dir <- file.path(Sys.getenv("WSDM_ENV_DIR"), basename(x$stack_dir))
+    x
+  }, cue = tar_cue(mode = "always")),
   tar_target(cfg_atlas, scfg[c("countries", "years", "min_hours", "universe_ref_spp")]),
   tar_target(species_file, scfg$species_file, format = "file"),
   tar_target(species, data.table::fread(species_file)),

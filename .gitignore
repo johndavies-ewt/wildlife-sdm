@@ -9,3 +9,4 @@ data/cache/
 _targets_env/
 env/
 _targets_sdm/
+.Renviron
